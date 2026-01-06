@@ -1,5 +1,6 @@
 package me.clickism.clickshop.menu.customize;
 
+import me.clickism.clickshop.Logger;
 import me.clickism.clickshop.data.Message;
 import me.clickism.clickshop.menu.ShopButton;
 import me.clickism.clickshop.shop.ItemShop;
@@ -56,23 +57,28 @@ public class ChangeBlockButton extends ShopButton {
                 .put("block", Utils.capitalize(newType.toString().replace('_', ' ').toLowerCase()))
                 .send(player);
         shopBlock.setType(newType);
-        if (shopBlock.getBlockData() instanceof Directional) {
-            Directional blockData = (Directional) shopBlock.getBlockData();
-            if (player.getLocation().getPitch() < -45) {
-                // Looking up
-                blockData.setFacing(BlockFace.UP);
-            } else if (player.getLocation().getPitch() > 45) {
-                // Looking down
-                blockData.setFacing(BlockFace.DOWN);
-            } else {
-                blockData.setFacing(player.getFacing().getOppositeFace());
+        if (shopBlock.getBlockData() instanceof Directional blockData) {
+            try {
+                if (player.getLocation().getPitch() < -45) {
+                    // Looking up
+                    blockData.setFacing(BlockFace.UP);
+                } else if (player.getLocation().getPitch() > 45) {
+                    // Looking down
+                    blockData.setFacing(BlockFace.DOWN);
+                } else {
+                    blockData.setFacing(player.getFacing().getOppositeFace());
+                }
+                shopBlock.setBlockData(blockData);
+            } catch (IllegalArgumentException ex) {
+                // We couldn't set facing.  Likely cause is trying to set UP/DOWN when not allowed (e.g. on a chest)
+                Logger.warning("Couldn't set facing of shopBlock setting:" + ex.getMessage());
             }
-            shopBlock.setBlockData(blockData);
         }
 
         //Reduce cursor item amount
         cursor.setAmount(cursor.getAmount() - 1);
         if (cursor.getAmount() <= 0) {
+            // TODO - Replace deprecated event.setCursor with player.setItemOnCursor
             event.setCursor(new ItemStack(Material.AIR));
         } else {
             event.setCursor(cursor);
